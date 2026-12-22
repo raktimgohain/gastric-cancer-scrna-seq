@@ -1,0 +1,10 @@
+cell_type,median_share_normal,median_share_tumor,patients_higher_in_tumor,p_value,fdr
+Plasma cell,0.1046,0.2432,5,0.0625,0.3516
+Epithelial,0.3715,0.1754,1,0.0938,0.3516
+Mast cell,0.014,0.0258,4,0.1562,0.3516
+Fibroblast,0.0572,0.0379,1,0.1562,0.3516
+T / NK cell,0.311,0.3354,4,0.2188,0.3938
+Myeloid,0.0276,0.051,5,0.3125,0.4018
+Endothelial,0.0369,0.0315,2,0.3125,0.4018
+B cell,0.0199,0.0256,3,0.6875,0.7734
+Pericyte / smooth muscle,0.0152,0.0142,3,0.8438,0.8438

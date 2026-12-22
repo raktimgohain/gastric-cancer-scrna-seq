@@ -1,0 +1,13 @@
+scanpy
+anndata
+scrublet
+scikit-misc
+harmonypy
+PhenoGraph
+leidenalg
+pydeseq2
+scikit-learn
+scipy
+pandas
+numpy
+matplotlib

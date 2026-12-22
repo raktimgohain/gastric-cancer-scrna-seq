@@ -1,0 +1,7 @@
+data/GSE183904_RAW.tar
+data/raw/
+data/processed/
+__pycache__/
+*.pyc
+.DS_Store
+walkthrough.pdf

@@ -1,0 +1,6 @@
+cell_type,min_cells_per_sample,genes_tested,higher_in_tumor,lower_in_tumor,top_higher_in_tumor
+Endothelial,30,7559,7,2,"FADS2, HSPA6, COL1A1, UBD, CD276, FN1, IGFBP5"
+Epithelial,378,11516,39,8,"HPDL, PKMYT1, CXCL5, CDT1, MIR4435-2HG, S100A4, KRT7, LINC00520"
+Myeloid,45,7022,2,0,"IGHG1, IL6"
+Plasma cell,140,9566,3,0,"IGHV6-1, IGHV3-73, IGLV9-49"
+T / NK cell,498,10323,0,2,
