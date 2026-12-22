@@ -6,6 +6,7 @@ harmonypy
 PhenoGraph
 leidenalg
 pydeseq2
+gseapy
 scikit-learn
 scipy
 pandas

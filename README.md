@@ -1,9 +1,9 @@
 # Single-cell RNA-seq of gastric cancer: tumor vs matched normal
 
 A complete single-cell RNA-seq analysis in Python on a public dataset: quality
-control, normalization, patient correction, clustering, cell type annotation, and
-a paired tumor-versus-normal comparison in which the patient, not the cell, is the
-unit of analysis.
+control, normalization, patient correction, clustering, cell type annotation, a
+paired tumor-versus-normal comparison in which the patient, not the cell, is the
+unit of analysis, and pathway analysis.
 
 This is a personal project on public data. It is not affiliated with any employer
 and contains no data from my own research.
@@ -38,9 +38,10 @@ python src/01_qc.py                  # quality metrics, gene filter, doublet rem
 python src/02_normalize_embed.py     # normalization, variable genes, PCA, Harmony, UMAP
 python src/03_cluster_annotate.py    # clustering, marker genes, cell type annotation
 python src/04_tumor_vs_normal.py     # paired composition test and pseudobulk expression test
+python src/05_pathway_analysis.py    # gene set enrichment analysis with MSigDB Hallmark sets
 ```
 
-The four steps take about ten minutes in total on a two-core machine with 16 GB of
+The five steps take about ten minutes in total on a two-core machine with 16 GB of
 memory. Seeds are fixed; a second run from a fresh download reproduced every table
 in `results/` exactly.
 
@@ -52,6 +53,7 @@ in `results/` exactly.
 | 2. Normalize and embed | Median library-size normalization, log2(x + 1), highly variable genes, PCA, Harmony correction for patient, nearest-neighbour graph, UMAP | 4,000 genes (`seurat_v3` on raw counts), 30 of 100 PCs, k = 30 |
 | 3. Cluster and annotate | PhenoGraph clustering, robustness across k, Wilcoxon marker genes, lineage annotation from marker-gene scores | k = 30, Leiden with fixed seed |
 | 4. Tumor vs normal | Paired Wilcoxon signed-rank on cell type shares; pseudobulk DESeq2 with `~ patient + tissue` | n = 6 pairs, FDR 0.05 |
+| 5. Pathways | Preranked gene set enrichment analysis on the DESeq2 statistic | 50 MSigDB Hallmark sets (release 2026.1.Hs), 1,000 permutations, FDR 0.05 |
 
 ## Results
 
@@ -144,6 +146,26 @@ Full tables are in `results/pseudobulk_de_*.csv`.
 
 ![Epithelial volcano plot](results/pseudobulk_volcano_epithelial.png)
 
+### Tumor vs matched normal: pathways
+
+Few single genes pass the significance threshold with six pairs, but a pathway can
+shift as a whole. Genes were ranked by their DESeq2 statistic and tested against the
+50 MSigDB Hallmark gene sets (Liberzon et al., *Cell Systems* 2015).
+
+| Cell type | Gene sets higher in tumor (FDR < 0.05) | Lower in tumor | Strongest higher in tumor |
+|---|---|---|---|
+| Epithelial | 23 | 5 | E2F targets, interferon alpha response, G2M checkpoint, interferon gamma response |
+| T / NK cell | 12 | 0 | E2F targets, G2M checkpoint, interferon alpha response, interferon gamma response |
+| Endothelial | 10 | 6 | MYC targets V1, epithelial-mesenchymal transition, E2F targets, MYC targets V2 |
+| Myeloid | 8 | 0 | Epithelial-mesenchymal transition, inflammatory response, complement, coagulation |
+| Plasma cell | 2 | 0 | Interferon alpha response, interferon gamma response |
+
+In epithelial cells, the proliferation sets (E2F targets, G2M checkpoint, MYC targets)
+and the interferon response sets are higher in tumor; bile acid metabolism and four
+other sets are lower. Full tables are in `results/gsea_hallmark_*.csv`.
+
+![Hallmark gene sets, epithelial cells](results/gsea_hallmark_epithelial.png)
+
 ## Why pseudobulk
 
 A common shortcut is to run a Wilcoxon test between all tumor cells and all normal
@@ -169,14 +191,16 @@ six paired observations, which is what the study design supports.
 - Scrublet's automatic threshold flagged few doublets in several samples (6 of about
   2,600 in three tumor samples); some doublets probably remain.
 - Clinical variables (stage, histological subtype, treatment) were not used.
-- Pathway analysis is not included.
+- Pathway results inherit the limits of the expression comparison they are built on. The
+  epithelial result in particular reflects both malignant change and a different mix of
+  epithelial cell types.
 
 ## Repository structure
 
 ```
 data/      download script (no data files)
-src/       four analysis steps, run in order
-results/   tables and figures produced by the four steps
+src/       five analysis steps, run in order
+results/   tables and figures produced by the five steps
 ```
 
 ## Acknowledgement
