@@ -3,7 +3,8 @@
 A complete single-cell RNA-seq analysis in Python on a public dataset: quality
 control, normalization, patient correction, clustering, cell type annotation, a
 paired tumor-versus-normal comparison in which the patient, not the cell, is the
-unit of analysis, and pathway analysis.
+unit of analysis, pathway analysis, and a search for malignant cells by inferred
+copy number.
 
 This is a personal project on public data. It is not affiliated with any employer
 and contains no data from my own research.
@@ -28,6 +29,8 @@ a primary tumor and a matched normal sample with at least 2,000 cells each:
 
 No data files are stored in this repository. `data/download_data.py` downloads the
 series archive from GEO (about 330 MB), checks its MD5, and extracts the 12 samples.
+It also downloads the NCBI RefSeq gene annotation (GRCh38.p14, about 57 MB), which
+step 6 uses to order genes along the chromosomes.
 
 ## How to run
 
@@ -39,9 +42,10 @@ python src/02_normalize_embed.py     # normalization, variable genes, PCA, Harmo
 python src/03_cluster_annotate.py    # clustering, marker genes, cell type annotation
 python src/04_tumor_vs_normal.py     # paired composition test and pseudobulk expression test
 python src/05_pathway_analysis.py    # gene set enrichment analysis with MSigDB Hallmark sets
+python src/06_malignant_cells.py     # inferred copy number in epithelial cells
 ```
 
-The five steps take about ten minutes in total on a two-core machine with 16 GB of
+The six steps take about ten minutes in total on a two-core machine with 16 GB of
 memory. Seeds are fixed; a second run from a fresh download reproduced every table
 in `results/` exactly.
 
@@ -54,6 +58,7 @@ in `results/` exactly.
 | 3. Cluster and annotate | PhenoGraph clustering, robustness across k, Wilcoxon marker genes, lineage annotation from marker-gene scores | k = 30, Leiden with fixed seed |
 | 4. Tumor vs normal | Paired Wilcoxon signed-rank on cell type shares; pseudobulk DESeq2 with `~ patient + tissue` | n = 6 pairs, FDR 0.05 |
 | 5. Pathways | Preranked gene set enrichment analysis on the DESeq2 statistic | 50 MSigDB Hallmark sets (release 2026.1.Hs), 1,000 permutations, FDR 0.05 |
+| 6. Malignant cells | Inferred copy number in epithelial cells against a normal-epithelium reference | Windows of 100 genes; threshold at the 99th percentile of held-out normal cells |
 
 ## Results
 
@@ -166,6 +171,38 @@ other sets are lower. Full tables are in `results/gsea_hallmark_*.csv`.
 
 ![Hallmark gene sets, epithelial cells](results/gsea_hallmark_epithelial.png)
 
+### Malignant cells by inferred copy number
+
+Not every epithelial cell in a tumor sample is a cancer cell. Cancer cells usually
+carry gains and losses of large chromosome regions, which shift the expression of
+neighbouring genes together; `infercnvpy` reads that shift from the RNA data. Half of
+the epithelial cells from the normal samples served as the reference. The other half
+was held out, and a tumor-sample cell was flagged when its score exceeded the 99th
+percentile of those held-out normal cells.
+
+| Patient | Epithelial cells, tumor sample | Flagged | Share | Share flagged in that patient's held-out normal cells |
+|---|---|---|---|---|
+| NGCII521 | 617 | 121 | 19.6% | 4.5% |
+| NGCII525 | 400 | 30 | 7.5% | 0.6% |
+| NGCII512 | 474 | 12 | 2.5% | 0.1% |
+| NGCII518 | 400 | 10 | 2.5% | 1.5% |
+| NGCII514 | 667 | 10 | 1.5% | 0.0% |
+| NGCII520 | 617 | 5 | 0.8% | 3.2% |
+
+Two tumors show a population of flagged cells well above the background, each with
+its own pattern along the genome: gains on chromosomes 11, 16 and 19 in NGCII521, and
+on chromosomes 1 and 20 in NGCII525. In the other four tumors the share of flagged
+cells is within the range seen in normal epithelium (0% to 4.5%), so this method does
+not identify a malignant population in them.
+
+That limits what can be done next. A comparison of malignant cells with normal
+epithelium across patients would rest on two patients and 151 cells, so it was not
+run. The epithelial tumor-versus-normal results above should be read as "epithelium
+in tumor samples versus epithelium in normal samples", not as "cancer cells versus
+normal cells".
+
+![Copy number score and profiles](results/cnv_score_and_profiles.png)
+
 ## Why pseudobulk
 
 A common shortcut is to run a Wilcoxon test between all tumor cells and all normal
@@ -178,10 +215,15 @@ six paired observations, which is what the study design supports.
 
 - Six patients. The comparison has low power, and the results describe these six
   patients, not gastric cancer in general.
-- "Tumor" epithelial cells are every epithelial cell from a tumor sample. Malignant
-  and non-malignant epithelium were not separated (for example by inferred copy
-  number), so the epithelial contrast mixes a change in cell state with a change in
-  which epithelial cell types are present.
+- "Tumor" epithelial cells are every epithelial cell from a tumor sample. Inferred
+  copy number found a malignant population in only two of the six tumors (step 6), so
+  the epithelial contrast mixes malignant change with a change in which epithelial
+  cell types are present.
+- Inferred copy number is an indirect reading from RNA. It misses tumors with few
+  copy number changes and small malignant populations, and the score of tumor-sample
+  epithelium is shifted upward as a whole, which reflects differences in cell types
+  and samples as well as copy number. Failing to flag cells in four tumors does not
+  show that those samples contain no cancer cells.
 - Annotation is at the level of nine major lineages and is rule-based from a fixed
   marker panel. It was not curated cluster by cluster. Parietal and chief cell
   clusters score weakly on the general epithelial markers but are assigned correctly.
@@ -199,8 +241,8 @@ six paired observations, which is what the study design supports.
 
 ```
 data/      download script (no data files)
-src/       five analysis steps, run in order
-results/   tables and figures produced by the five steps
+src/       six analysis steps, run in order
+results/   tables and figures produced by the six steps
 ```
 
 ## Acknowledgement

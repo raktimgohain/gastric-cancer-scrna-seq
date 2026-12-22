@@ -10,6 +10,9 @@ This project uses the six patients who have both a primary tumor sample and a
 matched normal sample with at least 2,000 cells each (12 samples). The
 patient-to-sample table is in the GEO series summary and repeated in SAMPLES below.
 
+The script also downloads the NCBI RefSeq gene annotation for the human genome
+(GRCh38.p14, about 57 MB). Step 6 uses it to place genes along the chromosomes.
+
 Run from the repository root:  python data/download_data.py
 """
 import hashlib
@@ -21,6 +24,11 @@ URL = "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE183nnn/GSE183904/suppl/GSE1839
 MD5 = "1fd111830d5099e97c3e60a041602374"
 TAR = Path("data/GSE183904_RAW.tar")
 OUT = Path("data/raw")
+
+GTF_URL = ("https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/001/405/GCF_000001405.40_GRCh38.p14/"
+           "GCF_000001405.40_GRCh38.p14_genomic.gtf.gz")
+GTF_MD5 = "2731786ddd3c6ab9d9b535971db9538e"
+GTF = Path("data/GRCh38_refseq_genes.gtf.gz")
 
 # patient: (primary tumor sample, matched normal sample)
 SAMPLES = {
@@ -49,6 +57,13 @@ def main():
                 member.name = f"{sample}.csv.gz"
                 tar.extract(member, OUT)
     print(f"extracted {len(list(OUT.glob('*.csv.gz')))} samples to {OUT}/")
+
+    if not GTF.exists():
+        print(f"downloading {GTF_URL} (about 57 MB)")
+        urllib.request.urlretrieve(GTF_URL, GTF)
+    md5 = hashlib.md5(GTF.read_bytes()).hexdigest()
+    assert md5 == GTF_MD5, f"unexpected gene annotation file: md5 {md5}"
+    print(f"gene annotation ready at {GTF}")
 
 
 if __name__ == "__main__":

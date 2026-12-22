@@ -1,5 +1,6 @@
 data/GSE183904_RAW.tar
 data/raw/
+data/GRCh38_refseq_genes.gtf.gz
 data/processed/
 __pycache__/
 *.pyc
